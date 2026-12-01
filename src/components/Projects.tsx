@@ -1,34 +1,124 @@
 import {
+  ArrowRight,
   CodeXml,
   ExternalLink,
+  Figma,
+  Film,
   FolderOpen,
-  ImagePlus,
-  Link2,
+  Layers,
+  LayoutGrid,
+  Play,
+  Sparkles,
   Youtube,
 } from 'lucide-react';
 import { useState } from 'react';
 import { PROJECTS, type ProjectItem } from '../data/portfolio';
-import {
-  isSafeHttpUrl,
-  isSafeUploadUrl,
-  type ProofAttachment,
-} from '../utils/proofStorage';
 
 interface ProjectsProps {
-  isOwner: boolean;
-  attachments: Record<string, ProofAttachment>;
-  onSelectProjectLinks: (project: ProjectItem) => void;
-  onSelectProjectImage: (project: ProjectItem) => void;
+  onSelectProject: (project: ProjectItem) => void;
 }
 
-export function Projects({
-  isOwner,
-  attachments,
-  onSelectProjectLinks,
-  onSelectProjectImage,
-}: ProjectsProps) {
-  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+function ProjectVisual({
+  project,
+  onSelectProject,
+}: {
+  project: ProjectItem;
+  onSelectProject: (project: ProjectItem) => void;
+}) {
+  const [imageError, setImageError] = useState(false);
 
+  if (project.previewImage && !imageError) {
+    const stageBg =
+      project.visualType === 'studio'
+        ? 'bg-[#eefaf3] dark:bg-[#0d241b]'
+        : project.visualType === 'video'
+          ? 'bg-[#fbf8ef] dark:bg-[#1e1a10]'
+          : 'bg-[#f1f6fd] dark:bg-[#101c33]';
+
+    return (
+      <button
+        type="button"
+        onClick={() => onSelectProject(project)}
+        aria-label={`Lihat pratinjau ${project.title}`}
+        className={`group relative h-56 w-full overflow-hidden ${stageBg} p-3 text-left cursor-pointer`}
+      >
+        <div className="h-full w-full overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+          <img
+            src={project.previewImage}
+            alt={`Pratinjau ${project.title}`}
+            referrerPolicy="no-referrer"
+            onError={() => setImageError(true)}
+            className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+        </div>
+      </button>
+    );
+  }
+
+  if (project.visualType === 'dashboard') {
+    return (
+      <div className="flex h-56 items-center justify-center bg-[#f1f6fd] p-6 dark:bg-[#101c33]">
+        <div className="w-full max-w-[270px] rounded-2xl border border-border bg-surface p-4 shadow-sm">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-primary">
+            SISTEM TIKET IT
+          </p>
+          <p className="mt-1.5 text-sm font-bold text-foreground">
+            Ringkasan Gangguan
+          </p>
+          <div className="my-3 h-px bg-border" aria-hidden="true" />
+          <div className="grid grid-cols-3 gap-2 text-center text-[11px] font-medium">
+            <span className="rounded-lg bg-primary-soft px-2 py-1.5 text-primary">
+              Tiket
+            </span>
+            <span className="rounded-lg bg-muted px-2 py-1.5 text-muted-foreground">
+              Teknisi
+            </span>
+            <span className="rounded-lg bg-muted px-2 py-1.5 text-muted-foreground">
+              Laporan
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (project.visualType === 'studio') {
+    return (
+      <div className="flex h-56 items-center justify-center bg-[#eefaf3] p-6 dark:bg-[#0d241b]">
+        <div className="w-full max-w-[235px] rounded-2xl border border-emerald-500/20 bg-surface px-5 py-4 text-center shadow-sm">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+            UI/UX · GHIBLI STREAM
+          </p>
+          <div className="mt-3.5 grid grid-cols-3 place-items-center gap-3 text-emerald-600 dark:text-emerald-400">
+            <Figma className="size-4" aria-hidden="true" />
+            <Film className="size-4" aria-hidden="true" />
+            <Play className="size-4" aria-hidden="true" />
+            <LayoutGrid className="size-4" aria-hidden="true" />
+            <Layers className="size-4" aria-hidden="true" />
+            <Sparkles className="size-4" aria-hidden="true" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-56 items-center justify-center bg-[#fbf8ef] p-6 dark:bg-[#1e1a10]">
+      <div className="flex aspect-[16/10] w-full max-w-[255px] flex-col justify-between rounded-2xl bg-[#0e1525] p-3.5 shadow-md">
+        <span aria-hidden="true" />
+        <span className="mx-auto grid size-10 place-items-center rounded-full bg-amber-400 text-[#0e1525] shadow-sm">
+          <Play className="ml-0.5 size-4 fill-current" aria-hidden="true" />
+        </span>
+        <div className="flex items-center justify-between font-mono text-[11px] text-white/75 tabular-nums">
+          <span>02:15</span>
+          <span>HD 1080p</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Projects({ onSelectProject }: ProjectsProps) {
   return (
     <section id="portofolio" className="bg-muted/40 py-20 md:py-28">
       <div className="mx-auto max-w-6xl px-5">
@@ -45,188 +135,87 @@ export function Projects({
           </p>
         </div>
 
-        <ul className="mx-auto grid max-w-4xl gap-6">
-          {PROJECTS.map((project) => {
-            const saved = attachments[project.id];
-            const savedImage = attachments[`${project.id}-image`];
-            const rawYoutube = saved?.youtubeUrl ?? project.youtubeUrl;
-            const rawDrive = saved?.driveUrl ?? project.driveUrl;
-            const youtubeUrl = isSafeHttpUrl(rawYoutube) ? rawYoutube : undefined;
-            const driveUrl = isSafeHttpUrl(rawDrive) ? rawDrive : undefined;
-            const hasMedia = Boolean(
-              youtubeUrl || driveUrl || saved?.fileUrl
-            );
+        <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {PROJECTS.map((project) => (
+            <li
+              key={project.id}
+              className="flex flex-col overflow-hidden rounded-3xl border border-border bg-surface shadow-sm transition-transform duration-200 hover:-translate-y-1"
+            >
+              <ProjectVisual
+                project={project}
+                onSelectProject={onSelectProject}
+              />
 
-            const projectImageUrl =
-              savedImage &&
-              isSafeUploadUrl(savedImage.fileUrl) &&
-              savedImage.mimeType?.startsWith('image/') &&
-              !failedImages[project.id]
-                ? savedImage.fileUrl
-                : undefined;
+              <div className="flex flex-1 flex-col p-6">
+                <p className="text-xs font-semibold text-primary">
+                  {project.category}
+                </p>
+                <h3 className="mt-2 text-lg font-bold leading-snug text-foreground">
+                  {project.title}
+                </h3>
+                <p className="mt-2 text-pretty text-sm leading-relaxed text-muted-foreground">
+                  {project.description}
+                </p>
 
-            return (
-              <li
-                key={project.id}
-                className="card flex flex-col overflow-hidden lg:grid lg:grid-cols-[1fr_1.1fr]"
-              >
-                {projectImageUrl ? (
-                  <button
-                    type="button"
-                    onClick={() => onSelectProjectImage(project)}
-                    aria-label={`Lihat gambar ${project.title}`}
-                    className="group relative flex min-h-64 w-full items-stretch overflow-hidden bg-muted text-left cursor-pointer"
-                  >
-                    <img
-                      src={projectImageUrl}
-                      alt={`Tampilan aplikasi ${project.title}`}
-                      referrerPolicy="no-referrer"
-                      onError={() =>
-                        setFailedImages((prev) => ({
-                          ...prev,
-                          [project.id]: true,
-                        }))
-                      }
-                      className="h-full min-h-64 w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                    />
-                    <span
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/25"
-                      aria-hidden="true"
-                    />
-                    <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-[0.7rem] font-bold uppercase tracking-wider text-primary shadow-sm">
-                      {project.category}
-                    </span>
-                  </button>
-                ) : (
-                  <div className="relative flex min-h-64 flex-col items-center justify-center overflow-hidden bg-brand px-6 py-14 text-center text-primary-foreground">
-                    <span
-                      className="absolute -right-16 -top-16 size-56 rounded-full bg-white/15"
-                      aria-hidden="true"
-                    />
-                    <span
-                      className="absolute -bottom-20 -left-12 size-48 rounded-full bg-white/10"
-                      aria-hidden="true"
-                    />
-                    <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-[0.7rem] font-bold uppercase tracking-wider text-primary">
-                      {project.category}
-                    </span>
-                    <span className="relative grid size-12 place-items-center rounded-2xl bg-white/20 backdrop-blur">
-                      <CodeXml className="size-6" aria-hidden="true" />
-                    </span>
-                    <p className="relative mt-4 text-balance font-heading text-lg font-bold leading-snug">
-                      {project.title}
-                    </p>
-                    <p className="relative mt-2 text-sm text-white/85">
-                      {project.stack.join(' · ')}
-                    </p>
-                  </div>
-                )}
+                <div className="mt-auto flex flex-wrap items-center gap-4 pt-5">
+                  {project.actionUrl ? (
+                    <a
+                      href={project.actionUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:underline whitespace-nowrap shrink-0"
+                    >
+                      {project.actionLabel}
+                      {project.actionVariant === 'collection' ? (
+                        <ArrowRight className="size-4" aria-hidden="true" />
+                      ) : (
+                        <ExternalLink className="size-3.5" aria-hidden="true" />
+                      )}
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onSelectProject(project)}
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:underline cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      {project.actionLabel}
+                      {project.actionVariant === 'collection' ? (
+                        <ArrowRight className="size-4" aria-hidden="true" />
+                      ) : (
+                        <ExternalLink className="size-3.5" aria-hidden="true" />
+                      )}
+                    </button>
+                  )}
 
-                <div className="flex flex-1 flex-col p-6 sm:p-7">
-                  <h3 className="text-balance text-xl font-bold leading-snug">
-                    {project.title}
-                  </h3>
-                  <p className="mt-2 text-sm font-medium text-primary">
-                    {project.subtitle}
-                  </p>
-                  <p className="mt-3 text-pretty text-sm leading-relaxed text-muted-foreground">
-                    {project.description}
-                  </p>
-
-                  <ul
-                    className="mt-4 flex flex-wrap gap-2"
-                    aria-label="Teknologi"
-                  >
-                    {project.stack.map((tech) => (
-                      <li
-                        key={tech}
-                        className="rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary"
-                      >
-                        {tech}
-                      </li>
-                    ))}
-                  </ul>
-
-                  <ul className="mt-5 space-y-2">
-                    {project.features.map((feature) => (
-                      <li
-                        key={feature}
-                        className="flex gap-3 text-sm leading-relaxed text-muted-foreground"
-                      >
-                        <span
-                          className="mt-2 size-1.5 shrink-0 rounded-full bg-primary"
-                          aria-hidden="true"
-                        />
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-border pt-5">
-                    {youtubeUrl && (
+                  {project.youtubeUrl &&
+                    project.youtubeUrl !== project.actionUrl && (
                       <a
-                        href={youtubeUrl}
+                        href={project.youtubeUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-transform hover:-translate-y-0.5 whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground transition-colors hover:text-primary whitespace-nowrap shrink-0"
                       >
-                        <Youtube className="size-4" aria-hidden="true" />
-                        Video YouTube
-                        <ExternalLink className="size-3.5" aria-hidden="true" />
+                        <Youtube className="size-3.5" aria-hidden="true" />
+                        YouTube
                       </a>
                     )}
 
-                    {driveUrl && (
+                  {project.driveUrl &&
+                    project.driveUrl !== project.actionUrl && (
                       <a
-                        href={driveUrl}
+                        href={project.driveUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground transition-colors hover:text-primary whitespace-nowrap shrink-0"
                       >
-                        <FolderOpen
-                          className="size-4 text-primary"
-                          aria-hidden="true"
-                        />
-                        Google Drive
-                        <ExternalLink className="size-3.5" aria-hidden="true" />
+                        <FolderOpen className="size-3.5" aria-hidden="true" />
+                        Drive
                       </a>
                     )}
-
-                    {(!hasMedia || isOwner || saved?.fileUrl) && (
-                      <button
-                        type="button"
-                        onClick={() => onSelectProjectLinks(project)}
-                        className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary cursor-pointer whitespace-nowrap shrink-0"
-                      >
-                        <Link2 className="size-4 text-primary" aria-hidden="true" />
-                        {isOwner
-                          ? hasMedia
-                            ? 'Kelola Tautan Karya'
-                            : 'Tambah Tautan YouTube / Drive'
-                          : 'Lihat Tautan Karya'}
-                      </button>
-                    )}
-
-                    {isOwner && (
-                      <button
-                        type="button"
-                        onClick={() => onSelectProjectImage(project)}
-                        className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary cursor-pointer whitespace-nowrap shrink-0"
-                      >
-                        <ImagePlus
-                          className="size-4 text-primary"
-                          aria-hidden="true"
-                        />
-                        {projectImageUrl
-                          ? 'Ubah Gambar Aplikasi'
-                          : 'Gambar Aplikasi'}
-                      </button>
-                    )}
-                  </div>
                 </div>
-              </li>
-            );
-          })}
+              </div>
+            </li>
+          ))}
         </ul>
       </div>
     </section>

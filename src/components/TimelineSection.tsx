@@ -1,6 +1,5 @@
 import { Briefcase, FileCheck2, GraduationCap } from 'lucide-react';
 import type { TimelineEntry } from '../data/portfolio';
-import type { ProofAttachment } from '../utils/proofStorage';
 
 interface TimelineSectionProps {
   id: string;
@@ -10,8 +9,6 @@ interface TimelineSectionProps {
   items: TimelineEntry[];
   icon: 'briefcase' | 'graduation';
   tintedBackground?: boolean;
-  isOwner?: boolean;
-  attachments?: Record<string, ProofAttachment>;
   onSelectProof?: (item: TimelineEntry) => void;
 }
 
@@ -23,8 +20,6 @@ export function TimelineSection({
   items,
   icon,
   tintedBackground = false,
-  isOwner = false,
-  attachments,
   onSelectProof,
 }: TimelineSectionProps) {
   const Icon = icon === 'briefcase' ? Briefcase : GraduationCap;
@@ -55,7 +50,6 @@ export function TimelineSection({
 
           {items.map((item, idx) => {
             const colClass = idx % 2 === 0 ? 'md:col-start-1' : 'md:col-start-2';
-            const hasProof = Boolean(attachments?.[item.id] || item.proofUrl);
 
             return (
               <li
@@ -117,10 +111,11 @@ export function TimelineSection({
                         onClick={() => onSelectProof(item)}
                         className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary cursor-pointer whitespace-nowrap shrink-0"
                       >
-                        <FileCheck2 className="size-4 text-primary" aria-hidden="true" />
-                        {isOwner && !hasProof
-                          ? 'Unggah Bukti Pengalaman'
-                          : 'Bukti Pengalaman Kerja'}
+                        <FileCheck2
+                          className="size-4 text-primary"
+                          aria-hidden="true"
+                        />
+                        Bukti Pengalaman Kerja
                       </button>
                     </div>
                   )}
