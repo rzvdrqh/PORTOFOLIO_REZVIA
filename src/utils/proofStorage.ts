@@ -31,6 +31,16 @@ export function isSafeUploadUrl(url?: string): boolean {
   return /^\/api\/uploads\/[a-f0-9-]+\.(jpg|jpeg|png|webp|pdf)$/i.test(url);
 }
 
+async function parseJsonSafe<T>(res: Response): Promise<T | null> {
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) return null;
+  try {
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
 export async function getAuthStatus(token: string | null): Promise<AuthStatus> {
   try {
     const res = await fetch('/api/auth/status', {
@@ -39,7 +49,10 @@ export async function getAuthStatus(token: string | null): Promise<AuthStatus> {
     if (!res.ok) {
       return { envConfigured: false, claimed: false, authenticated: false };
     }
-    return (await res.json()) as AuthStatus;
+    const data = await parseJsonSafe<AuthStatus>(res);
+    return (
+      data ?? { envConfigured: false, claimed: false, authenticated: false }
+    );
   } catch {
     return { envConfigured: false, claimed: false, authenticated: false };
   }
@@ -51,9 +64,12 @@ export async function claimOwnerPassword(password: string): Promise<string> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ password }),
   });
-  const data = (await res.json()) as { token?: string; error?: string };
-  if (!res.ok || !data.token) {
-    throw new Error(data.error || 'Gagal membuat kata sandi pemilik.');
+  const data = await parseJsonSafe<{ token?: string; error?: string }>(res);
+  if (!res.ok || !data?.token) {
+    throw new Error(
+      data?.error ||
+        'Server backend tidak tersedia pada hosting statis. Jalankan dengan server Node (npm start) untuk Mode Pemilik.'
+    );
   }
   return data.token;
 }
@@ -64,9 +80,14 @@ export async function loginOwner(password: string): Promise<string> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ password }),
   });
-  const data = (await res.json()) as { token?: string; error?: string };
-  if (!res.ok || !data.token) {
-    throw new Error(data.error || 'Kata sandi tidak valid.');
+  const data = await parseJsonSafe<{ token?: string; error?: string }>(res);
+  if (!res.ok || !data?.token) {
+    throw new Error(
+      data?.error ||
+        (res.status === 404
+          ? 'Server backend tidak tersedia pada hosting statis. Jalankan dengan server Node (npm start) untuk Mode Pemilik.'
+          : 'Kata sandi tidak valid.')
+    );
   }
   return data.token;
 }
@@ -77,7 +98,7 @@ export async function getAllAttachments(): Promise<
   try {
     const res = await fetch('/api/proofs');
     if (!res.ok) return {};
-    return (await res.json()) as Record<string, ProofAttachment>;
+    return (await parseJsonSafe<Record<string, ProofAttachment>>(res)) ?? {};
   } catch {
     return {};
   }
@@ -106,14 +127,14 @@ export async function uploadProofFile(
       dataBase64,
     }),
   });
-  const data = (await res.json()) as {
+  const data = await parseJsonSafe<{
     fileUrl?: string;
     fileName?: string;
     mimeType?: string;
     error?: string;
-  };
-  if (!res.ok || !data.fileUrl) {
-    throw new Error(data.error || 'Gagal mengunggah file.');
+  }>(res);
+  if (!res.ok || !data?.fileUrl) {
+    throw new Error(data?.error || 'Gagal mengunggah file.');
   }
   return {
     fileUrl: data.fileUrl,
@@ -134,12 +155,12 @@ export async function saveAttachment(
     },
     body: JSON.stringify(attachment),
   });
-  const data = (await res.json()) as {
+  const data = await parseJsonSafe<{
     attachment?: ProofAttachment;
     error?: string;
-  };
-  if (!res.ok || !data.attachment) {
-    throw new Error(data.error || 'Gagal menyimpan bukti.');
+  }>(res);
+  if (!res.ok || !data?.attachment) {
+    throw new Error(data?.error || 'Gagal menyimpan bukti.');
   }
   return data.attachment;
 }
@@ -155,7 +176,7 @@ export async function deleteAttachment(
     },
   });
   if (!res.ok) {
-    const data = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(data.error || 'Gagal menghapus bukti.');
+    const data = await parseJsonSafe<{ error?: string }>(res);
+    throw new Error(data?.error || 'Gagal menghapus bukti.');
   }
 }
